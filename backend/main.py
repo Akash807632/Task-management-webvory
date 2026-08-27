@@ -1,4 +1,5 @@
 import asyncio
+import os
 from contextlib import asynccontextmanager
 from datetime import date, datetime, timezone
 
@@ -66,9 +67,14 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+allowed_origins = ["http://localhost:5173", "http://localhost:4173", "http://localhost:3000"]
+extra_origin = os.getenv("FRONTEND_URL")
+if extra_origin:
+    allowed_origins.append(extra_origin)
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://localhost:4173", "http://localhost:3000"],
+    allow_origins=allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
