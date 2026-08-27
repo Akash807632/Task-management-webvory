@@ -100,6 +100,49 @@ npm run dev
 
 Open http://localhost:5173 - the dev server proxies `/api` to the backend on port 8000.
 
+## Deploying to Render
+
+The app deploys as 3 separate Render services: a managed Postgres database, the FastAPI backend as a Web Service, and the React app as a Static Site.
+
+**1. Database**
+
+- New + → PostgreSQL, name it `taskapp-db`, free plan
+- Once created, copy the **Internal Database URL**
+
+**2. Backend (Web Service)**
+
+- New + → Web Service → connect this repo
+- Root directory: `backend`
+- Build command: `pip install -r requirements.txt`
+- Start command: `uvicorn main:app --host 0.0.0.0 --port $PORT`
+- Environment variables:
+  - `DATABASE_URL` - the Internal Database URL from step 1
+  - `SECRET_KEY` - a long random string
+  - `FRONTEND_URL` - fill this in after step 3 (needed for CORS)
+- Deploy, then check `<backend-url>/docs` loads
+
+Seed the live database once from your machine, using the database's **External** URL this time (your laptop isn't on Render's private network):
+
+```bash
+cd backend
+set DATABASE_URL=<external database url>
+python seed.py
+```
+
+**3. Frontend (Static Site)**
+
+- New + → Static Site → same repo
+- Root directory: `frontend`
+- Build command: `npm install && npm run build`
+- Publish directory: `dist`
+- Environment variable: `VITE_API_URL` = the backend URL from step 2
+
+**4. Wire CORS**
+
+Back on the backend service, set `FRONTEND_URL` to the static site's URL and let it redeploy. Now the backend accepts requests from the live frontend.
+
+Notes for the free tier: the backend spins down after 15 minutes idle and takes 30-50s to wake up on the next request (worth mentioning if recording a demo). Uploaded attachments live on local disk, which does not persist across redeploys on a free Web Service - fine for a demo, would need S3 or a paid persistent disk for real use.
+
 ### Demo login
 
 The seed script creates 5 users, all with password `password123`:
